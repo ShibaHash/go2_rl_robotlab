@@ -1,0 +1,16 @@
+# Normalize line endings for cross-platform consistency
+* text=auto
+
+# Use LF for source and documentation files
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.sh text eol=lf
+*.txt text eol=lf
+
+# Keep CRLF for Windows batch scripts if needed
+*.bat text eol=crlf
+*.ps1 text eol=crlf
