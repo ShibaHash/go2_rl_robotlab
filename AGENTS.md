@@ -2,181 +2,133 @@
 
 ## Purpose
 
-This repository trains Unitree Go2 locomotion policies with IsaacLab/RobotLab and validates exported policies in MuJoCo, including RoboGauge evaluation.
+This repository trains Unitree Go2 locomotion policies with
+IsaacLab/RobotLab and validates exported policies in MuJoCo and RoboGauge.
 
-The default engineering loop is:
+Treat the repository as an experiment system, not only as a codebase. The
+default loop is:
 
-1. inspect the exact training run and its saved configuration;
+1. resolve the exact run, checkpoint, and saved configuration;
 2. make one controlled change;
 3. validate configuration and code;
 4. train or resume;
 5. export the intended checkpoint;
 6. audit the IsaacLab-to-MuJoCo contract;
-7. run the lightest useful MuJoCo/RoboGauge evaluation;
+7. run the lightest useful validation;
 8. compare against a named baseline;
-9. diagnose only after interface mismatches are ruled out;
-10. propose the next experiment with as few changed variables as possible.
-
-Treat this repository as an experiment system, not only as a codebase.
+9. diagnose only after interface errors are ruled out;
+10. propose the smallest useful next experiment.
 
 ---
 
-## Development Environment
+## Execution environment
 
-On the Windows development host, execute go2_rl_robotlab Python commands in the Conda environment `go2_rl_robotlab`.
+Repository locations on the Windows host:
 
-Prefer:
+- Go2 training: `E:/ROBOT_RL/go2_rl_robotlab`
+- RoboGauge: `E:/ROBOT_RL/RoboGauge`
 
+Use explicit interpreters in both local and remote shells. Do not rely on
+Conda activation or an arbitrary system Python.
+
+- IsaacLab, RobotLab, training, playback, export, and standalone MuJoCo:
+  `E:/ROBOT_RL/conda_envs/go2_rl_robotlab/python.exe`
+- RoboGauge server, client, and evaluation:
+  `E:/ROBOT_RL/conda_envs/robogauge/python.exe`
+
+Example:
+
+```powershell
+& "E:\ROBOT_RL\conda_envs\go2_rl_robotlab\python.exe" scripts\rsl_rl\train.py ...
 ```
-conda run -n go2_rl_robotlab python <script>
-```
 
-Do not use an arbitrary system Python.
+Do not install, uninstall, upgrade, or downgrade packages unless the user
+explicitly requests an environment change. Do not try to repair working
+dependencies during normal training or evaluation work.
 
 ---
 
-## Windows development host
+## Execution modes
 
-The primary Windows workspace is:
+### Common behavior
 
-- Go2 training repository:
-  `E:/ROBOT_RL/go2_rl_robotlab`
+Local and remote execution use the same:
 
-- RoboGauge repository:
-  `E:/ROBOT_RL/RoboGauge`
+- repository and explicit Python interpreters;
+- task and experiment configuration;
+- skills and mandatory gates;
+- artifact, logging, and reproducibility requirements.
 
-Use the following Python interpreters explicitly.
+Do not change experiment semantics merely because execution is local or
+remote. Headless mode is an execution choice, not a configuration variant.
 
-### IsaacLab / RobotLab
+### Local interactive
 
-`E:/ROBOT_RL/conda_envs/go2_rl_robotlab/python.exe`
+GUI playback, viewers, and interactive simulator inspection are allowed when
+they help answer the question.
 
-Use this interpreter for:
+### Remote execution
 
-- Isaac Sim
-- IsaacLab
-- robot_lab
-- rsl_rl
-- training
-- playback
-- policy export
-- standalone MuJoCo
+- prefer headless mode when GUI interaction is unnecessary;
+- never depend on manual simulator clicks;
+- write outputs to inspectable files and report log/result paths;
+- choose commands that can be resumed or inspected without a GUI.
 
-### RoboGauge
+### Execution permissions
 
-`E:/ROBOT_RL/conda_envs/robogauge/python.exe`
+Run repository inspection, static analysis, config parsing, Git operations,
+and ordinary unit tests inside the Codex sandbox.
 
-Use this interpreter for:
+Isaac Sim or AppLauncher may need host access. If a command fails specifically
+because of sandbox permissions:
 
-- RoboGauge
-- RoboGauge server/client
-- RoboGauge MuJoCo evaluation
+1. do not modify the Python environment or reinstall Isaac Sim;
+2. report the exact failed command;
+3. request approval to rerun only that command outside the sandbox.
 
-Do not assume that a newly opened PowerShell has an activated Conda environment.
+Do not request unrestricted access for the whole task when one simulator
+command is the only blocked operation.
 
-Prefer explicit Python interpreter paths instead of relying on `python`
-or automatic Conda activation.
+### Known Windows runtime caveat
 
-Do not install, uninstall, upgrade, or downgrade Python packages unless
-the user explicitly requests an environment change.
-
-Do not attempt to fix working environment dependencies during normal
-training or evaluation tasks.
+A plain `import robot_lab` may fail before AppLauncher initializes the `omni`
+runtime. This alone is not an environment failure. Use an AppLauncher-based
+smoke test only when real runtime verification is required.
 
 ---
 
 ## Repository anchors
 
-Before modifying locomotion behavior, inspect the current implementation rather than relying on generic IsaacLab knowledge.
+Inspect this repository's implementation before relying on generic IsaacLab
+knowledge. Do not assume upstream RobotLab, IsaacLab, or another Go2 repository
+has identical behavior.
 
 Primary files:
 
 - `source/robot_lab/robot_lab/tasks/go2/env_cfg.py`
-  - environment;
-  - observations;
-  - actions;
-  - rewards;
-  - events/domain randomization;
-  - curriculum;
-  - simulation timestep and decimation;
-  - ordered joint list.
-
+  - environment, observations, actions, rewards, events, curriculum, timing,
+    and ordered joints;
 - `source/robot_lab/robot_lab/tasks/go2/rsl_rl_cfg.py`
-  - runner;
-  - policy architecture;
-  - MoE/CTS settings;
-  - PPO settings;
-  - checkpoint interval.
-
+  - runner, policy architecture, MoE/CTS, PPO, and checkpoint settings;
 - `source/robot_lab/robot_lab/tasks/go2/__init__.py`
-  - task registration and configuration entry points.
-
+  - task registration and configuration entry points;
 - `scripts/rsl_rl/train.py`
-  - training entry point;
-  - runtime overrides;
-  - saved run configuration;
-  - optional asynchronous RoboGauge integration.
-
+  - training, runtime overrides, saved run config, and asynchronous RoboGauge;
 - `scripts/rsl_rl/play.py`
-  - IsaacLab playback;
-  - checkpoint loading;
-  - policy export.
-
+  - playback, checkpoint loading, and export;
 - `deploy/deploy_mujoco/`
-  - standalone MuJoCo smoke-test/deployment path.
-
-External validation repository:
-
-- RoboGauge
-  - MuJoCo robot adapter;
-  - observation/action mapping;
-  - Single/Multi/Level/Stress evaluation pipelines.
-
-Do not assume upstream `robot_lab`, upstream IsaacLab, or another Go2 repository has the same behavior as this repository.
-
----
-
-## Current known training contract
-
-Use these values only as defaults for the current main branch. For a historical run, saved run configuration is the source of truth.
-
-Current Go2 policy-side defaults include:
-
-- task: `RobotLab-Go2-v0`;
-- ordered actions/joints:
-  1. `FL_hip_joint`
-  2. `FL_thigh_joint`
-  3. `FL_calf_joint`
-  4. `FR_hip_joint`
-  5. `FR_thigh_joint`
-  6. `FR_calf_joint`
-  7. `RL_hip_joint`
-  8. `RL_thigh_joint`
-  9. `RL_calf_joint`
-  10. `RR_hip_joint`
-  11. `RR_thigh_joint`
-  12. `RR_calf_joint`
-- action type: joint-position target;
-- action scale: `0.25`;
-- policy single-frame observation layout:
-  - base angular velocity: 3, scale 0.25;
-  - projected gravity: 3, scale 1.0;
-  - velocity command: 3, scale 1.0;
-  - relative joint position: 12, scale 1.0;
-  - relative joint velocity: 12, scale 0.05;
-  - previous action: 12, scale 1.0;
-- single-frame policy observation dimension: 45;
-- policy history length: 10;
-- physics timestep: 0.005 s;
-- decimation: 4;
-- control timestep: 0.020 s;
-- control frequency: 50 Hz.
-
-Never use this section to reconstruct an old experiment when the run contains saved configuration.
+  - standalone MuJoCo deployment and smoke tests;
+- `E:/ROBOT_RL/RoboGauge`
+  - robot adapter, mapping, evaluation profiles, and result generation.
 
 ---
 
 ## Source-of-truth hierarchy
+
+Do not assume the current training contract. For a new experiment, derive it
+from current source and runtime configuration. For a historical experiment,
+derive it from the saved run configuration. The convenience snapshot in
+`docs/agent/current_contract.md` is not authoritative.
 
 When facts disagree, use this order.
 
@@ -185,250 +137,109 @@ When facts disagree, use this order.
 1. exact checkpoint and run directory;
 2. `params/env.yaml`;
 3. `params/agent.yaml`;
-4. git state/commit recorded with the run, when available;
-5. source code from that commit;
+4. recorded Git commit/state, when available;
+5. source from that commit;
 6. current working tree.
 
-### New experiment not yet started
+### New experiment
 
 1. current working tree;
 2. runtime CLI overrides;
-3. task/agent Python configuration;
+3. task and agent Python configuration;
 4. repository defaults.
 
-### MuJoCo/RoboGauge validation
+### MuJoCo or RoboGauge validation
 
-1. exact validation result directory and its saved config;
-2. exact robot/task config used by the validation;
-3. model/export metadata;
+1. exact result directory and saved validation config;
+2. exact robot/task config used by validation;
+3. export/model metadata;
 4. current validation source.
 
-Do not silently combine configuration from different points in time.
+Never silently combine configuration from different points in time.
 
 ---
 
-## Experiment discipline
+## Experiment invariants
 
-### One primary hypothesis per experiment
+### One primary hypothesis
 
-Prefer changing one causal group at a time.
-
-Examples of one causal group:
-
-- one PD profile;
-- one reward term or tightly coupled reward family;
-- one observation definition;
-- one domain-randomization range;
-- one action scale;
-- one curriculum schedule.
-
-Do not combine unrelated reward, actuator, observation, and terrain changes in one experiment unless the user explicitly requests a bundle.
+Prefer changing one causal group at a time, such as one PD profile, reward
+family, observation definition, randomization range, action scale, or
+curriculum schedule. Do not bundle unrelated actuator, reward, observation,
+and terrain changes unless the user explicitly requests it.
 
 ### Preserve baselines
 
-Never overwrite:
+Never overwrite baseline checkpoints, run directories, exported policies, or
+RoboGauge results. Use a unique run name for every changed experiment.
 
-- baseline checkpoints;
-- baseline run folders;
-- exported baseline policies;
-- RoboGauge baseline result folders.
-
-Create a new run name for a changed experiment.
-
-### Record changes
+### Record experiment identity
 
 For every meaningful experiment, preserve:
 
-- run name;
-- hypothesis;
-- parent/baseline;
-- git commit;
-- dirty working-tree diff or patch;
-- task;
-- seed;
-- important runtime overrides;
-- exact checkpoint;
-- export path;
-- validation profile;
-- RoboGauge result paths.
+- run name, hypothesis, and named parent/baseline;
+- Git commit and dirty-tree diff/patch;
+- task, seed, and important runtime overrides;
+- exact checkpoint and export path;
+- validation profile and result paths.
 
-### No winner from training reward alone
+### Require validation
 
-Do not declare the latest checkpoint or highest training reward to be the best policy without validation.
+Do not declare the newest checkpoint or highest training reward the best
+policy without comparable validation.
 
 ---
 
 ## Mandatory gates
 
-### Gate A: before training
+### Gate A: training
 
-Before starting a long training run:
+Before a long training run:
 
-1. show the intended config diff;
-2. identify the baseline;
-3. confirm the experiment changes only the intended parameters;
-4. run the cheapest available syntax/import/configuration checks;
-5. state the exact command that will be executed.
+- show the intended config diff and identify the baseline;
+- verify only the intended causal group changed;
+- run the cheapest useful syntax/configuration checks;
+- state the exact command, unique run name, and output directory.
 
-Do not start unrelated cleanup or refactoring in the same change.
+Do not mix unrelated cleanup or refactoring into the experiment.
 
-### Gate B: before sim2sim diagnosis
+### Gate B: sim2sim
 
-When IsaacLab and MuJoCo/RoboGauge disagree, run or perform a sim2sim contract audit first.
+Before tuning rewards, curriculum, or policy architecture to explain an
+IsaacLab-to-MuJoCo discrepancy, use `sim2sim-contract-audit` to check
+deterministic interface compatibility. A numeric difference is not
+automatically an error. Fix or explain every deterministic `ERROR` first.
 
-Check at minimum:
+### Gate C: policy selection
 
-- observation order;
-- observation dimensions;
-- observation scales;
-- history semantics;
-- joint order;
-- MuJoCo-to-model and model-to-MuJoCo mapping;
-- default joint positions;
-- action order;
-- action scale;
-- command order and scale;
-- control timestep;
-- physics timestep;
-- decimation/frame skip;
-- PD gains and control type;
-- model/export type.
+Do not rank checkpoints until evaluation profiles and metric definitions are
+comparable, failed or partial runs are identified, and validation
+configuration is recorded. Use `policy-selection` for the final ranking.
 
-If a deterministic `ERROR` exists, fix or explain that error before tuning rewards, curriculum, or policy architecture.
+### Gate D: diagnosis
 
-### Gate C: before policy selection
+Before locomotion diagnosis:
 
-Do not rank checkpoints until:
+1. rule out checkpoint/export failure;
+2. rule out deterministic sim2sim contract errors;
+3. distinguish validation physics/control-profile differences from policy
+   weakness;
+4. then use `locomotion-diagnosis`.
 
-- the same evaluation profile is used;
-- the same metric definitions are used;
-- failed/partial runs are identified;
-- validation configuration is recorded.
-
-### Gate D: before locomotion diagnosis
-
-Separate failures into:
-
-1. training-side failure;
-2. export failure;
-3. sim2sim contract failure;
-4. MuJoCo physics/control-profile difference;
-5. actual policy weakness.
-
-Do not jump directly from a symptom to reward tuning.
+Use the lightest validation stage that can answer the current question. Use
+`robogauge-evaluation` to select and run the appropriate tier.
 
 ---
 
-## Validation strategy
+## Agent tooling rules
 
-Use the lightest evaluation that can answer the question.
+Tools under `tools/agent/` must:
 
-### Standalone MuJoCo
-
-Use for:
-
-- visual smoke tests;
-- obvious action/observation failures;
-- wrong joint mapping;
-- unstable startup;
-- gross timing/control problems.
-
-A visually successful rollout is not sufficient for policy selection.
-
-### RoboGauge Single
-
-Use for:
-
-- quick sanity checks;
-- validating a newly exported model;
-- checking whether a candidate can complete a basic scenario.
-
-### RoboGauge Multi
-
-Use for:
-
-- checkpoint comparison;
-- robustness comparison across seeds and environment parameters;
-- routine candidate ranking.
-
-### RoboGauge Level
-
-Use for:
-
-- maximum terrain difficulty;
-- comparing terrain capability.
-
-### RoboGauge Stress
-
-Use for:
-
-- final candidates;
-- release-quality comparison;
-- broad robustness characterization.
-
-Do not run the most expensive benchmark when a cheaper stage can reject the candidate.
-
----
-
-## Sim2sim comparison semantics
-
-A difference is not automatically an error.
-
-Classify each audit item as:
-
-- `PASS`
-  - exact or semantically equivalent;
-
-- `EXPECTED_DIFFERENCE`
-  - intentionally different but compatible;
-  - example: different physics timesteps with the same control timestep and valid integer frame skip;
-
-- `WARNING`
-  - may change behavior and must be recorded;
-  - example: different PD profiles between standalone MuJoCo and RoboGauge;
-
-- `SEMANTIC_WARNING`
-  - apparently different values whose meaning depends on implementation;
-  - example: external history length versus history maintained inside an exported CTS model;
-
-- `ERROR`
-  - deterministic incompatibility likely to invalidate comparison;
-  - example: incorrect joint permutation or observation dimension.
-
-Do not turn every numeric difference into an error.
-
----
-
-## Diagnosis order
-
-When a policy works in IsaacLab but performs poorly in MuJoCo/RoboGauge, inspect in this order:
-
-1. model/checkpoint identity;
-2. export correctness;
-3. observation contract;
-4. action contract;
-5. joint mapping;
-6. timing;
-7. actuator/control profile;
-8. initial pose/default joint pose;
-9. contact/friction/armature/damping differences;
-10. domain-randomization coverage;
-11. policy/reward/curriculum weakness.
-
-When the policy is poor in both IsaacLab and MuJoCo, prioritize training design over sim2sim mismatch.
-
----
-
-## Coding rules for agent tools
-
-Agent-support tools under `tools/agent/` must:
-
-- run without importing Isaac Sim unless explicitly necessary;
-- prefer parsing saved YAML and source text over launching a simulator;
-- provide deterministic machine-readable output;
-- also provide a concise human-readable report;
-- fail with clear actionable errors;
-- never modify training configs unless called with an explicit write/apply flag;
+- avoid importing Isaac Sim unless explicitly necessary;
+- prefer saved YAML and source parsing over simulator startup;
+- provide deterministic machine-readable output and a concise human report;
+- fail with clear, actionable errors;
+- modify training config only with an explicit write/apply flag;
 - preserve unknown fields;
 - include a schema/version field in generated artifacts.
 
@@ -438,22 +249,17 @@ Prefer YAML or JSON for contracts and Markdown for reports.
 
 ## Long-running commands
 
-Training and full RoboGauge evaluations can be long-running.
+Before launch:
 
-Before launching:
-
-- print the exact command;
-- print output/log directory;
+- print the exact command and output/log directory;
 - ensure the run name is unique;
-- ensure baseline artifacts are not overwritten.
+- ensure no baseline artifact will be overwritten.
 
-After launching:
+After completion:
 
-- capture process return code when the process ends;
-- point to logs/results;
+- capture and report the process exit code;
+- point to logs, results, checkpoints, or exports;
 - do not claim success from process startup alone.
-
-When working remotely, prefer commands and log paths that can be resumed or inspected without a GUI.
 
 ---
 
@@ -461,56 +267,47 @@ When working remotely, prefer commands and log paths that can be resumed or insp
 
 Before meaningful experiment changes:
 
-- inspect `git status`;
-- identify existing user changes;
-- do not discard unrelated changes;
+- inspect `git status` and identify existing user changes;
+- preserve unrelated changes;
 - avoid broad formatting edits;
 - keep experiment changes reviewable.
 
-When reporting a result, include the commit hash when available.
-
-Do not commit automatically unless explicitly asked.
+Report the commit hash when available. Do not commit automatically unless the
+user explicitly asks.
 
 ---
 
 ## Skill routing
 
-Use these repository skills when their scope matches:
+Use the repository skills when their scope matches:
 
-- `robotlab-train-export`
-  - training, resume, playback, checkpoint selection for export, export workflow;
+- `robotlab-train-export`: training, resume, playback, checkpoint resolution,
+  and export;
+- `sim2sim-contract-audit`: IsaacLab, exported policy, standalone MuJoCo, and
+  RoboGauge compatibility;
+- `robogauge-evaluation`: selecting and running Single, Multi, Level, or Stress
+  evaluation and collecting comparable results;
+- `policy-selection`: ranking comparable checkpoints and selecting finalists;
+- `locomotion-diagnosis`: explaining failures and proposing a controlled next
+  experiment after contract errors are ruled out.
 
-- `sim2sim-contract-audit`
-  - IsaacLab ↔ standalone MuJoCo ↔ RoboGauge compatibility checks;
-
-- `robogauge-evaluation`
-  - choosing and running Single/Multi/Level/Stress evaluation;
-
-- `policy-selection`
-  - comparing checkpoints and selecting candidates from comparable evaluation results;
-
-- `locomotion-diagnosis`
-  - explaining locomotion failures and proposing the next controlled experiment after contracts are checked.
-
-Multiple skills may be used in sequence, but keep their responsibilities separate.
+Multiple skills may be used in sequence, but keep their responsibilities
+separate. Detailed checklists, severity semantics, pipeline selection, and
+diagnosis order belong in the relevant Skill rather than this file.
 
 ---
 
 ## Definition of done
 
-A training-to-validation task is not complete merely because code was changed.
+A training-to-validation task is not complete merely because code changed or a
+process started. The relevant subset of these artifacts must exist:
 
-For a full experiment loop, done means the relevant subset of the following exists:
-
-- intended config diff;
-- successful configuration check;
-- named training run;
-- exact checkpoint;
+- intended config diff and successful configuration check;
+- named training run and exact checkpoint;
 - exported model;
 - sim2sim contract audit;
-- MuJoCo/RoboGauge result;
-- baseline comparison;
-- concise diagnosis;
-- recommended next experiment.
+- MuJoCo or RoboGauge result;
+- comparable baseline comparison;
+- concise diagnosis and recommended next experiment.
 
-If a step cannot be completed, state exactly which step is missing and why.
+If a step cannot be completed, state exactly what is missing and why.
