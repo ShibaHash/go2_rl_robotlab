@@ -21,6 +21,70 @@ Treat this repository as an experiment system, not only as a codebase.
 
 ---
 
+## Development Environment
+
+On the Windows development host, execute go2_rl_robotlab Python commands in the Conda environment `go2_rl_robotlab`.
+
+Prefer:
+
+```
+conda run -n go2_rl_robotlab python <script>
+```
+
+Do not use an arbitrary system Python.
+
+---
+
+## Windows development host
+
+The primary Windows workspace is:
+
+- Go2 training repository:
+  `E:/ROBOT_RL/go2_rl_robotlab`
+
+- RoboGauge repository:
+  `E:/ROBOT_RL/RoboGauge`
+
+Use the following Python interpreters explicitly.
+
+### IsaacLab / RobotLab
+
+`E:/ROBOT_RL/conda_envs/go2_rl_robotlab/python.exe`
+
+Use this interpreter for:
+
+- Isaac Sim
+- IsaacLab
+- robot_lab
+- rsl_rl
+- training
+- playback
+- policy export
+- standalone MuJoCo
+
+### RoboGauge
+
+`E:/ROBOT_RL/conda_envs/robogauge/python.exe`
+
+Use this interpreter for:
+
+- RoboGauge
+- RoboGauge server/client
+- RoboGauge MuJoCo evaluation
+
+Do not assume that a newly opened PowerShell has an activated Conda environment.
+
+Prefer explicit Python interpreter paths instead of relying on `python`
+or automatic Conda activation.
+
+Do not install, uninstall, upgrade, or downgrade Python packages unless
+the user explicitly requests an environment change.
+
+Do not attempt to fix working environment dependencies during normal
+training or evaluation tasks.
+
+---
+
 ## Repository anchors
 
 Before modifying locomotion behavior, inspect the current implementation rather than relying on generic IsaacLab knowledge.
